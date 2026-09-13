@@ -202,6 +202,7 @@ Because a rider and a tricycle each have **many** assignments, this entity is wh
 | AssignmentPhase      | on_trip, queued, stalled              |
 | AssignmentState      | expired, valid, indeterminate.        |
 | TripStatus           | scheduled, in_progress, cancelled     |
+| ConsignmentType      | liquid, solid, gaseous                |
 
 ## The Relationship Map
 
@@ -279,109 +280,112 @@ graph TD
 
 - Fleet Super (`ACTOR_ADMIN`): Oversees fleet registration, user role access control, driver registration/licensing records, and overall fleet system configurations.
 
-- Fleet Client (`ACTOR_CUSTOMER`): Creates dispatch requests and uses a tracking-id to ensure service completion.
+- Fleet Client (`ACTOR_CUSTOMER`): Creates dispatch requests and uses a `tracking_id` to ensure service completion.
 
 ## Laravel Project Folder Structure (By Feature a.k.a Business Domains)
 
 ```
- project-root/
+ laravel-project/
   ├── app/
-  |   ├── Core/        # Shared or global code used across features
-  |   |   ├── Shared/
-      │   |   ├── Http/
-      |   |   |   ├── Controllers/
-      |   |   |   |   └── AuthController.php
-      │   │   |   ├── Middleware/ # Custom middlewares + All Laravel v11+ default middlewares
-      │   │   |   └── Kernel.php
-      │   |   ├── Providers/  # Custom Shared Providers
-      |   |   |   └── BusinessDomainServiceProvider.php
-      |   |   ├── Extensions/ # Extensions for wrapping third-party deps (Dependency Inversion)
-      │   |   ├── Models/   # Shared Models
-      |   |   |   └── User.php 
-      |   |   └── Notification/
-      |   |       ├── Jobs/
-      |   |       |   ├── ProcessAsEmail.php
-      |   |       |   └── ProcessAsSMS.php
-      |   |       └── .gitkeep
-      |   ├── database/
-      |   |   ├── seeders/
-      |   |   ├── migrations/
-      |   |   ├── factories/
-      |   |   └── .gitkeep
-      |   ├── config/
-      |   |   ├── app.php
-      |   |   ├── session.php
-      |   |   ├── database.php
-      |   |   └── queue.php
-      |   ├── resources/
-      |   |   ├── views/
-      |   |   ├── css/
-      |   |   ├── js/
-      |   |   └── .gitkeep
-      |   └── helpers.php
-      |
-      ├── Features/     # All Business Domains
-      │   ├── FleetOperation/        # FEATURE: FleetOperation
-      │   │   ├── Controllers/
-      │   │   │   └── FleetOperationController.php
-      │   │   ├── Models/
-      |   |   |   ├── Assignment.php
-      |   |   |   ├── Manager.php
-      |   |   |   ├── Rider.php
-      │   │   │   └── Vehicle.php
-      │   │   ├── Requests/
-      |   |   |   ├── CreateRiderProfileRequest.php
-      │   │   │   └── UpdateRiderProfileRequest.php
-      │   │   ├── Services/
-      |   |   |   ├── RiderRegistrationService.php
-      │   │   │   └── VehicleRegistrationService.php
-      │   │   ├── Listeners/
-      |   |   |   ├── BroadcastRiderRegistered.php
-      │   │   │   └── BroadcastVehicleRegistered.php
-      │   │   ├── Actions/
-      |   |   |   ├── RiderSuspension.php
-      |   |   |   ├── VehicleRetirement.php
-      │   │   │   └── AssignmentReallocation.php
-      |   |   ├── views/   # Optional: feature-specific views
-      │   │   └── routes/
-      |   |       └── api.php  # Feature-specific routes starting with '/api/v1/fleet'
-      │   │
-      │   ├── DispatchFulfillment/       # FEATURE: DispatchFulfillment
-      │   │   ├── Controllers/
-      │   │   │   └── DispatchFulfillmentController.php
-      │   │   ├── Models/
-      |   |   |   ├── DispatchRequest.php
-      |   |   |   ├── Customer.php
-      │   │   │   └── Trip.php
-      │   │   ├── Requests/
-      |   |   |   ├── DispatchSubmissionRequest.php
-      |   |   |   ├── TripCancelRequest.php
-      │   │   │   └── TripScheduleRequest.php
-      │   │   ├── Listeners/
-      |   |   |   ├── BroadcastDispatchRequestSubmitted.php
-      │   │   │   └── BroadcastTripScheduled.php
-      │   │   ├── Actions/
-      │   │   │   └── TripCancellation.php    # `TripCancellation` action triggers the `AssignmentReallocation` action in an event-driven manner as a side-effect
-      |   |   ├── views/    # Optional: feature-specific views
-      │   │   └── routes/
-      |   |       └── api.php   # Feature-specific routes starting with '/api/v1/dispatch'
-      │   │
-      │   ├── FleetMaintenance/       # FEATURE: FleetMaintenance
-      │   |   ├── Controllers/
-      |   |   |   └── FleetMaintenanceController.php
-      │   |   ├── Models/
-      |   |   |   ├── WorkOrderLog.php
-      |   |   |   └── InspectionServiceRequest.php
-      │   |   ├── Actions/
-      |   |   |   ├── WorkOrderApproval.php
-      │   |   │   └── WorkOrderRejection.php
-      |   |   ├── views/ # Optional: feature-specific views
-      │   |   └── routes/
-      |   |       └── api.php    # Feature-specific routes starting with '/api/v1/maintenance'    
-      │   |
-      |   ├── TelemanticsAggregation/  # FEATURE: TelemanticsAggregation
-      |   |   ├── Controllers/
-      |   |   |   └── TelemanticsAggregationController.php
+  |   ├── Core/   
+  |   |   ├── Shared/   # Shared or global code common across features
+  |   │   |   ├── Http/
+  |   |   |   |   ├── Controllers/
+  |   |   |   |   |   └── AuthController.php
+  |   │   │   |   ├── Middleware/ # Custom middlewares + any Laravel v11+ default middlewares
+  |   |   |   |   |   └── BotDetection.php
+  |   │   │   |   └── Kernel.php
+  |   │   |   ├── Providers/  # Custom Shared Providers
+  |   |   |   |   └── BusinessDomainServiceProvider.php
+  |   |   |   ├── Extensions/ # Extensions for wrapping third-party deps (Dependency Inversion)
+  |   │   |   ├── Models/   # Shared Models
+  |   |   |   |   └── User.php 
+  |   |   |   └── Notification/
+  |   |   |       ├── Jobs/
+  |   |   |       |   ├── ProcessAsEmail.php
+  |   |   |       |   └── ProcessAsSMS.php
+  |   |   |       └── .gitkeep
+  |   |   ├── database/
+  |   |   |   ├── seeders/
+  |   |   |   ├── migrations/
+  |   |   |   ├── factories/
+  |   |   |   └── .gitkeep
+  |   |   ├── config/
+  |   |   |   ├── app.php
+  |   |   |   ├── session.php
+  |   |   |   ├── database.php
+  |   |   |   └── queue.php
+  |   |   ├── resources/
+  |   |   |   ├── views/
+  |   |   |   ├── css/
+  |   |   |   ├── js/
+  |   |   |   └── .gitkeep
+  |   |   └── helpers.php
+  |   |
+  |   ├── Features/     # All Business Domains
+  |   │   ├── FleetOperation/        # FEATURE: FleetOperation
+  |   │   │   ├── Controllers/
+  |   │   │   │   └── FleetOperationController.php
+  |   │   │   ├── Models/
+  |   |   |   |   ├── Assignment.php
+  |   |   |   |   ├── Manager.php
+  |   |   |   |   ├── Rider.php
+  |   |   |   |   ├── Vehicle.php
+  |   |   |   |   └── paths-config/
+  |   │   │   │       └── model_class_settings.php
+  |   │   │   ├── Requests/
+  |   |   |   |   ├── CreateRiderProfileRequest.php
+  |   │   │   │   └── UpdateRiderProfileRequest.php
+  |   │   │   ├── Services/
+  |   |   |   |   ├── RiderRegistrationService.php
+  |   │   │   │   └── VehicleRegistrationService.php
+  |   │   │   ├── Listeners/
+  |   |   |   |   ├── BroadcastRiderRegistered.php
+  |   │   │   │   └── BroadcastVehicleRegistered.php
+  |   │   │   ├── Actions/
+  |   |   |   |   ├── RiderSuspension.php
+  |   |   |   |   ├── VehicleRetirement.php
+  |   │   │   │   └── AssignmentReallocation.php
+  |   |   |   ├── views/   # Optional: feature-specific views
+  |   │   │   └── routes/
+  |   |   |       └── api.php  # Feature-specific routes starting with '/api/v1/fleet'
+  |   │   │
+  |   │   ├── DispatchFulfillment/       # FEATURE: DispatchFulfillment
+  |   │   │   ├── Controllers/
+  |   │   │   │   └── DispatchFulfillmentController.php
+  |   │   │   ├── Models/
+  |   |   |   |   ├── DispatchRequest.php
+  |   |   |   |   ├── Customer.php
+  |   │   │   │   └── Trip.php
+  |   │   │   ├── Requests/
+  |   |   |   |   ├── DispatchSubmissionRequest.php
+  |   |   |   |   ├── TripCancelRequest.php
+  |   │   │   │   └── TripScheduleRequest.php
+  |   │   │   ├── Listeners/
+  |   |   |   |   ├── BroadcastDispatchRequestSubmitted.php
+  |   │   │   │   └── BroadcastTripScheduled.php
+  |   │   │   ├── Actions/
+  |   │   │   │   └── TripCancellation.php    # `TripCancellation` action triggers the `AssignmentReallocation` action in an event-driven manner as a side-effect
+  |   |   |   ├── views/    # Optional: feature-specific views
+  |   │   │   └── routes/
+  |   |   |       └── api.php   # Feature-specific routes starting with '/api/v1/dispatch'
+  |   │   │
+  |   │   ├── FleetMaintenance/       # FEATURE: FleetMaintenance
+  |   │   |   ├── Controllers/
+  |   |   |   |   └── FleetMaintenanceController.php
+  |   │   |   ├── Models/
+  |   |   |   |   ├── WorkOrderLog.php
+  |   |   |   |   └── InspectionServiceRequest.php
+  |   │   |   ├── Actions/
+  |   |   |   |   ├── WorkOrderApproval.php
+  |   │   |   │   └── WorkOrderRejection.php
+  |   |   |   ├── views/ # Optional: feature-specific views
+  |   │   |   └── routes/
+  |   |   |       └── api.php    # Feature-specific routes starting with '/api/v1/maintenance'    
+  |   │   |
+  |   |   ├── TelemanticsAggregation/  # FEATURE: TelemanticsAggregation
+  |   |   |   ├── Controllers/
+  |   |   |   |   └── TelemanticsAggregationController.php
   |   |   |   ├── Models/
   |   |   |   |   └── DisptachRouteTelemetry.php
   |   |   |   ├── Actions/
@@ -402,6 +406,140 @@ graph TD
   |   └── index.php  # Laravel v11+ entry point  (OPENTELEMETRY: https://github.com/open-telemetry/opentelemetry-php/blob/main/docs/laravel-quickstart.md)
   |
   └── .gitkeep
+```
+>All Models in `FleetOperation` domain
+```php
+namespace Features\FleetOperation\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Rider extends Model
+{
+  protected $table = 'riders';
+
+  protected $fillable = [
+    'first_name',
+    'last_name',
+    'address',
+  ];
+
+  /**
+   * Get all assignments associated with the driver.
+   */
+  public function assignments(): HasMany
+  {
+    return $this->hasMany(Assignment::class, 'rider_id');
+  }
+
+  /**
+   * Get all vehicles assigned to this driver.
+   */
+  public function vehicles(): BelongsToMany
+  {
+    return $this->belongsToMany(Vehicle::class, 'assignments')
+              ->using(Assignment::class)
+              ->withPivot('starts_at', 'ends_at')
+              ->withTimestamps();
+  }
+}
+```
+
+```php
+namespace Features\FleetOperation\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Vehicle extends Model
+{
+  protected $table = 'vehicles';
+
+  protected $fillable = [
+    'build_type', // 'tricycle', 'van', 'motorcycle'
+    'fuel_type', // 'petrol', 'diesel', 'electric'
+    'state', // 'idle', 'impounded', 'in_service', 'retired'
+    'condition', // 'operable', 'needs_repair', 'fully_damaged'
+    'capacity_kg',
+    'vehicle_identification_number',
+    'license_plate_number',
+  ];
+
+  /**
+   * Get all assignments associated with the vehicle.
+   */
+  public function assignments(): HasMany
+  {
+    return $this->hasMany(Assignment::class, 'vehicle_id');
+  }
+
+  /**
+   * Get all drivers assigned to this vehicle.
+   */
+  public function riders(): BelongsToMany
+  {
+    return $this->belongsToMany(Rider::class, 'assignments')
+              ->using(Assignment::class)
+              ->withPivot('starts_at', 'ends_at')
+              ->withTimestamps();
+  }
+}
+```
+
+```php
+namespace Features\FleetOperation\Models;
+
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\Pivot;
+
+class Assignment extends Pivot
+{
+  // @HINT: Extending Pivot instead of Model since it represents an intermediate table
+  protected $table = 'assignments';
+
+  protected $fillable = [
+    'manager_id',
+    'rider_id',
+    'vehicle_id',
+    'starts_at',
+    'ends_at',
+    'odometer_start_km',
+    'odometer_end_km',
+    'fuelguage_start_litres',
+    'fuelguage_end_litres'
+  ];
+
+  protected $casts = [
+    'starts_at' => 'datetime',
+    'ends_at' => 'datetime',
+  ];
+
+  /**
+   * Get the driver associated with the assignment.
+   */
+  public function rider(): BelongsTo
+  {
+    return $this->belongsTo(Rider::class, 'rider_id');
+  }
+
+  /**
+   * Get the manager who is responsible for the assignment
+   */
+  public function manager(): BelongsTo
+  {
+    return $this->belongsTo(Manager::class, 'manager_id');
+  }
+
+  /**
+   * Get the vehicle associated with the assignment.
+   */
+  public function vehicle(): BelongsTo
+  {
+    return $this->belongsTo(Vehicle::class, 'vehicle_id');
+  }
+}
 ```
 
 >Reset paths for `database`, `config` and `resources` folders
@@ -424,14 +562,20 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        // @HINT: Modify `database_path()`
-        $this->app->useDatabasePath(app_path('Core/database'));
+      // @HINT: Modify `database_path()`
+      $this->app->useDatabasePath(app_path('Core/database'));
 
-        // @HINT: Modify `config_path()`
-        $this->app->instance('path.config', app_path('Core/config'));
+      // @HINT: Modify `config_path()`
+      $this->app->instance('path.config', app_path('Core/config'));
 
-        // @HINT: Modify resources_path()
-        $this->app->instance('path.resources', app_path('Core/resources'));
+      // @HINT: Modify resources_path()
+      $this->app->instance('path.resources', app_path('Core/resources'));
+
+      // @HINT: Path to your custom configuration file, and the key name to access it
+      $this->mergeConfigFrom(
+        app_path('Features/FleetOperation/Models/paths-config/model_class_settings.php'),
+        'fleet_model_class_names'
+      );
     }
 
     /**
@@ -439,13 +583,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Gate::define('view-assignment', function (User $user, Assignment $assignment) {
-          return $user->id === $assignment->rider_id || $user->isRider();
-        });
-        Gate::define('update-assignment', function (User $user, Assignment $assignment) {
-          return $user->id === $assignment->creator_id || $user->isSuper();
-        });
-        View::share('year', date('Y'));
+      Gate::define('view-assignment', function (User $user, Assignment $assignment) {
+        return $user->id === $assignment->rider_id || $user->isRider();
+      });
+      Gate::define('update-assignment', function (User $user, Assignment $assignment) {
+        return $user->id === $assignment->manager_id || $user->isSuper();
+      });
+
+      View::share('year', date('Y'));
     }
 }
 ```
@@ -453,16 +598,16 @@ class AppServiceProvider extends ServiceProvider
 >Reset default autoloading configurations and run `$ composer dump-autoload`
 ```json
 "autoload": {
-    "psr-4": {
-        "App\\": "app/",
-        "App\\Models": "app/Core/Shared/Models",
-        "App\\Http\\Middleware": "app/Core/Shared/Http/Middleware",
-        "App\\Http\\Controllers": "app/Core/Shared/Http/Controllers",
-        "App\\View\\Composers": "app/Core/Shared/Views/Composers",
-        "Features\\": "app/Features/",
-        "Database\\Factories\\": "app/Core/database/factories/",
-        "Database\\Seeders\\": "app/Core/database/seeders/"
-    }
+  "psr-4": {
+    "App\\": "app/",
+    "App\\Models": "app/Core/Shared/Models",
+    "App\\Http\\Middleware": "app/Core/Shared/Http/Middleware",
+    "App\\Http\\Controllers": "app/Core/Shared/Http/Controllers",
+    "App\\View\\Composers": "app/Core/Shared/Views/Composers",
+    "Features\\": "app/Features/",
+    "Database\\Factories\\": "app/Core/database/factories/",
+    "Database\\Seeders\\": "app/Core/database/seeders/"
+  }
 }
 ```
 
@@ -478,37 +623,37 @@ use Illuminate\Support\Str;
 
 public function boot()
 {
-    $modules = array_map('basename', File::directories(app_path('Features')));
-    $map = [
-      'fleetoperation' => 'fleet',
-      'fleetmaintenance' => 'maintenance',
-      'dispatchfulfillment' => 'dispatch',
-      'telemanticsaggregation' => 'telemantics'
-    ];
+  $modules = array_map('basename', File::directories(app_path('Features')));
+  $map = [
+    'fleetoperation' => 'fleet',
+    'fleetmaintenance' => 'maintenance',
+    'dispatchfulfillment' => 'dispatch',
+    'telemanticsaggregation' => 'telemantics'
+  ];
 
-    foreach ($modules as $module) {
-        $slug = Str::kebab($module);
-        
-        // @HINT: Load Routes (API)
-        if (File::exists(app_path("Features/{$module}/routes/api.php"))) {
-            Route::middleware('api')
-                ->prefix('api/v1/' . $map[Str::lower($module)])
-                ->group(app_path("Features/{$module}/routes/api.php"));
-        }
-
-        // @HINT: Load Routes (Web)
-        if (File::exists(app_path("Features/{$module}/routes/web.php"))) {
-            Route::middleware('web')
-                ->prefix('page')
-                ->name("{$slug}")
-                ->group(app_path("Features/{$module}/routes/web.php"));
-        }
-
-        // @HINT: Load Views 
-        if (File::isDirectory(app_path("Features/{$module}/views"))) {
-            $this->loadViewsFrom(app_path("Features/{$module}/views"), $slug);
-        }
+  foreach ($modules as $module) {
+    $slug = Str::kebab($module);
+    
+    // @HINT: Load Routes (API)
+    if (File::exists(app_path("Features/{$module}/routes/api.php"))) {
+      Route::middleware('api')
+        ->prefix('api/v1/' . $map[Str::lower($module)])
+        ->group(app_path("Features/{$module}/routes/api.php"));
     }
+
+    // @HINT: Load Routes (Web)
+    if (File::exists(app_path("Features/{$module}/routes/web.php"))) {
+      Route::middleware('web')
+        ->prefix('page')
+        ->name("{$slug}")
+        ->group(app_path("Features/{$module}/routes/web.php"));
+    }
+
+    // @HINT: Load Views 
+    if (File::isDirectory(app_path("Features/{$module}/views"))) {
+      $this->loadViewsFrom(app_path("Features/{$module}/views"), $slug);
+    }
+  }
 }
 ```
   
