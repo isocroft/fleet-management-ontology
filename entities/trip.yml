@@ -13,6 +13,10 @@ entity:
     status:
       type: TripStatus
 
+    odometer_end:
+      type: double
+      constraint: [PRECISION: 10, 2]
+
   relationships:
 
     utilizes:
