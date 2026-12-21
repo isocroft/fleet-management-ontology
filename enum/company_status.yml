@@ -3,5 +3,4 @@ enum:
 
   values:
     - active
-    - inactive
-    - suspended
+    - shutdown
