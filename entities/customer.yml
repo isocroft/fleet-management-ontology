@@ -24,7 +24,7 @@ entity:
       cardinality: many
 
     submits:
-      target: DisptachRequest
+      target: DispatchRequest
       cardinality: many
 
     served_by:
