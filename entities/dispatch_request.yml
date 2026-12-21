@@ -11,12 +11,12 @@ entity:
       unique: true
 
     pickup_location:
-      type: string
-      constraint: [REGEX: ]
+      type: object
+      constraint: [JSON: `{ "lat": number, "lng": number, "landmark": string }`]
 
     dropoff_location:
-      type: string
-      constraint: [REGEX: ]
+      type: object
+      constraint: [JSON: `{ "lat": number, "lng": number, "landmark": string }`]
 
     consignment_type:
       type: ConsignmentType
