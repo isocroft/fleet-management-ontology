@@ -6,11 +6,13 @@ ontology:
 
   entities:
     - Company
+    - Customer
     - Tricycle
     - Rider
     - Person
     - FleetOwner
     - FleetManager
+    - DispatchRequest
     - Assignment
     - Trip
 
@@ -20,6 +22,7 @@ ontology:
     - TricycleEnergySource
     - FleetOwnerStatus
     - FleetManagerStatus
+    - ConsignmentType
     - CompanyStatus
     - AssignmentState
     - AssignmentPhase
