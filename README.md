@@ -268,7 +268,17 @@ graph TD
 
 3. **Context**: Isolation of related entity concepts operating under distinct business rules for different actors.
 
-## Core Entities, Actions, Actors & Workflows
+- Ask "if rule X fails in action Z, must preceeding action Y roll back immediately?"
+- Ask "What pieces of data must be immediately consistent together?"
+
+>Creating the right boundaries and models starts exclusively from the data layer based on:
+
+- **Actions**: Every and all tasks that users can legitimately/securely perform.
+- **Workflows**: A set of actions in a specific order by a specific actor.
+- **Actors**: All users acting within specific access-controlled roles.
+- **Use Cases**: An action within a workflow performed durably in a specific access-controlled role.
+
+## Core Building Blocks: Actors
 
 >Primary Domain Actors (for RBAC, ABAC, ReBAC)
 
@@ -281,6 +291,143 @@ graph TD
 - Fleet Super (`ACTOR_ADMIN`): Oversees fleet registration, user role access control, driver registration/licensing records, and overall fleet system configurations.
 
 - Fleet Client (`ACTOR_CUSTOMER`): Creates dispatch requests and uses a `tracking_id` to ensure service completion.
+
+## Core Building Blocks: Actions
+
+>Primary Domain Actions (Grouped By Boundary)
+
+#### Fleet Operations: Module/Boundary 1 (`/api/v1/fleet`)
+
+>Register Vehicle
+- HTTP Method & Path: `POST /api/v1/fleet/vehicles`
+- Actor: `ACTOR_ADMIN`, `ACTOR_MANAGER`
+- Request Structure: `{
+  "vehicle_identification_number": "1HGCR2F83HA000000",
+  "license_plate": "ABC-123RT",
+  "year": 2023,
+  "capacity_kg": 25000.00,
+  "fuel_type": "diesel",
+  "build_type": "tricycle"
+}`
+- Response Structure: `{
+  "id": "1bef-987a6b5c-4d3e-2f1a",
+  "make": "Volvo", // Extracted from VIN
+  "model": "FH16", // Extracted from VIN
+  "status": "AVAILABLE", // i.e. state="idle" + condition="operable"
+  "created_at": "2026-09-10T19:00:00Z"
+}`
+
+>Assign Driver to Vehicle
+- HTTP Method & Path: `POST /api/v1/fleet/assignments`
+- Actor: `ACTOR_ADMIN`, `ACTOR_MANAGER`
+- Request Structure: `{
+  "vehicle_id": "1bef-987a6b5c-4d3e-2f1a",
+  "driver_id": "2ac6-123f4e5d-6c7b-8a90",
+  "assigned_at": "2026-09-10T19:00:00Z"
+}`
+- Response Structure: `{
+  "id": "af4e-550e8400-e29b-41d4",
+  "status": "ACTIVE"
+}`
+
+#### Dispatch Fulfillment: Module/Boundary 2 (`/api/v1/dispatch`)
+
+>Create Trip
+- HTTP Method & Path: `POST /api/v1/dispatch/trips`
+- Actor: `ACTOR_ADMIN`, `ACTOR_MANAGER`
+- Request Structure: `{
+  "assignment_id": "af4e-550e8400-e29b-41d4",
+  "odometer_end": 0.00,
+  "pickup_location": { "lat": 6.5244, "lng": 3.3792, "landmark": "Hub A" },
+  "dropoff_location": { "lat": 9.0765, "lng": 7.3986, "landmark": "Hub B" },
+  "consignment_type": "solid",
+  "scheduled_start": "2026-09-11T08:00:00Z"
+}`
+- Response Structure: `{
+  "id": "3bca-673e5409-7dec-87c2",
+  "status": "SCHEDULED"
+}`
+
+>Update Trip Status
+- HTTP Method & Path: `PATCH /api/v1/dispatch/trips/{tripId}/status`
+- Actor: `ACTOR_RIDER`
+- Request Structure: `{
+  "status": "COMPLETED",
+  "odometer_end": 45210.50,
+  "timestamp": "2026-09-11T08:05:00Z"
+}`
+- Response Structure: `{
+  "id": "3bca-673e5409-7dec-87c2",
+  "status": "COMPLETED",
+  "updated_at": "2026-09-11T08:05:01Z"
+}`
+
+#### Telemantics Aggregation: Module/Boundary 3 (`api/v1/telemantics`)
+
+>Ingest Telemetry Batch
+- HTTP Method & Path: `POST /api/v1/telematics/positions`
+- Actor: `ACTOR_RIDER`, `ACTOR_TECH`
+- Request Structure: `{
+  "trip_id": "3bca-673e5409-7dec-87c2",
+  "datapoints": [
+    {
+      "lat": 6.5300,
+      "lng": 3.3850,
+      "speed_kmh": 65.4,
+      "fuel_level_pct": 88.5,
+      "recorded_at": "2026-09-11T08:15:00Z"
+    }
+  ]
+}`
+- Response Structure: `{
+  "processed_count": 1,
+  "status": "ACCEPTED"
+}`
+
+#### Fleet Maintenance: Module/Boundary 4 (`api/v1/maintenance`)
+
+>Create Maintenance Work Order
+- HTTP Method & Path: `POST /api/v1/maintenance/work-orders`
+- Actor: `ACTOR_TECH`
+- Request Structure: `{
+  "vehicle_id": "1bef-987a6b5c-4d3e-2f1a",
+  "service_type": "BRAKE_PAD_REPLACEMENT",
+  "description": "Front brake pads worn down past tolerance during routine inspection.",
+  "estimated_cost": 250.00,
+  "priority": "HIGH"
+}`
+- Response Structure: `{
+  "work_order_id": "wo-99887766-5544",
+  "status": "OPEN",
+  "created_at": "2026-09-10T19:02:00Z"
+}`
+
+>Close Work Order + Restore Vehicle Availability
+- HTTP Method & Path: `POST /api/v1/maintenance/work-orders/{workOrderId}/complete`
+- Actor: `ACTOR_TECH`
+- Request Structure: `{
+  "actual_cost": 240.50,
+  "notes": "Replaced front brake pads and tested fluid levels.",
+  "completed_at": "2026-09-10T19:03:00Z"
+}`
+- Response Structure: `{
+  "work_order_id": "wo-99887766-5544",
+  "status": "COMPLETED",
+  "vehicle_status": "AVAILABLE"
+}`
+
+## Core Building Blocks: Workflows
+
+- Assignment Reallocation
+- Rider Suspension
+- Vehicle (Tricycle) Retirement
+- Work Order Approval
+- Vehicle Registration
+- Rider Registration
+- Assignment Allocation
+- Trip Cancellation
+
+>All technical debt originates from a badly designed data/persistence layer that tightly couples entity data that are not managed together within the same workflows/use cases when in fact these entity data are managed apart across multiple workflows/use cases. This bad design at the persistence layer always spreads like a virus to other layers (e.g. application layer, presentation layer) above. Beware!
 
 ## Laravel Project Folder Structure (By Feature a.k.a Business Domains)
 
@@ -338,6 +485,7 @@ graph TD
   |   │   │   │   └── UpdateRiderProfileRequest.php
   |   │   │   ├── Services/
   |   |   |   |   ├── RiderRegistrationService.php
+  |   |   |   |   ├── AssignmentAllocationService.php
   |   │   │   │   └── VehicleRegistrationService.php
   |   │   │   ├── Listeners/
   |   |   |   |   ├── BroadcastRiderRegistered.php
@@ -361,6 +509,9 @@ graph TD
   |   |   |   |   ├── DispatchSubmissionRequest.php
   |   |   |   |   ├── TripCancelRequest.php
   |   │   │   │   └── TripScheduleRequest.php
+  |   |   |   ├── Services/
+  |   |   |   |   ├── 
+  |   |   |   |   └── 
   |   │   │   ├── Listeners/
   |   |   |   |   ├── BroadcastDispatchRequestSubmitted.php
   |   │   │   │   └── BroadcastTripScheduled.php
