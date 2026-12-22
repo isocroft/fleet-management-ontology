@@ -189,20 +189,20 @@ Because a rider and a tricycle each have **many** assignments, this entity is wh
 
 ## Enums
 
-| Enum                 | Values                                |
-| -------------------- | ------------------------------------- |
-| RiderNotice          | active, inactive, suspended           |
-| RiderState           | booked, busy, idle                    |
-| FleetOwnerStatus     | active, inactive, suspended           |
-| FleetManagerStatus   | active, inactive, suspended           |
-| CompanyStatus        | active, shutdown                      |
-| TricycleState        | in_service, idle, impounded, retired  |
-| TricycleCondition    | operable, needs_repair, fully_damaged |
-| TricycleEnergySource | petrol, diesel, electric              |
-| AssignmentPhase      | on_trip, queued, stalled              |
-| AssignmentState      | expired, valid, indeterminate.        |
-| TripStatus           | scheduled, in_progress, cancelled     |
-| ConsignmentType      | liquid, solid, gaseous                |
+| Enum                 | Values                                        |
+| -------------------- | --------------------------------------------- |
+| RiderNotice          | active, inactive, suspended                   |
+| RiderState           | booked, busy, idle                            |
+| FleetOwnerStatus     | active, inactive, suspended                   |
+| FleetManagerStatus   | active, inactive, suspended                   |
+| CompanyStatus        | active, shutdown                              |
+| TricycleState        | in_service, idle, impounded, retired          |
+| TricycleCondition    | operable, needs_repair, fully_damaged         |
+| TricycleEnergySource | petrol, diesel, electric                      |
+| AssignmentPhase      | on_trip, queued, stalled                      |
+| AssignmentState      | expired, valid, indeterminate.                |
+| TripStatus           | scheduled, in_progress, cancelled, completed  |
+| ConsignmentType      | liquid, solid, gaseous                        |
 
 ## The Relationship Map
 
